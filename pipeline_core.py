@@ -232,6 +232,11 @@ def _apns_payload(title, body, kind="video_ready"):
     }
 
 
+# Kill switch (2026-12-11): while True, NO outbound email or push goes out.
+# Set back to False and redeploy Modal to resume.
+PAUSE_OUTBOUND = True
+
+
 def _send_apns(uid, title, body, kind="video_ready", tag=None):
     """Best-effort push to a user's iOS devices, straight to APNs.
 
@@ -247,6 +252,8 @@ def _send_apns(uid, title, body, kind="video_ready", tag=None):
     import os
     import time as _time
 
+    if PAUSE_OUTBOUND:
+        return
     key_id = (os.environ.get("APNS_KEY_ID") or "").strip()
     team_id = (os.environ.get("APNS_TEAM_ID") or "").strip()
     private_key = os.environ.get("APNS_PRIVATE_KEY") or ""
@@ -327,6 +334,8 @@ def _send_fcm(uid, title, body, kind="video_ready", tag=None):
     service-account JSON) is configured. Prunes tokens the server rejects."""
     import os
     import json as _json
+    if PAUSE_OUTBOUND:
+        return
     raw = os.environ.get("FCM_SERVICE_ACCOUNT")
     if not raw or not uid:
         return
@@ -735,6 +744,9 @@ def _send_email(to: str, subject: str, html: str) -> bool:
     logs on any failure (a missing RESEND_API_KEY, network error, etc.) so
     callers never fail a request just because mail didn't go out."""
     import os, json, urllib.request
+    if PAUSE_OUTBOUND:
+        print("[email] outbound paused - skipping send")
+        return False
     api_key = os.environ.get("RESEND_API_KEY")
     if not api_key:
         print("[email] RESEND_API_KEY not set — skipping send")
