@@ -235,6 +235,9 @@ def _apns_payload(title, body, kind="video_ready"):
 # Kill switch (2026-12-11): while True, NO outbound email or push goes out.
 # Set back to False and redeploy Modal to resume.
 PAUSE_OUTBOUND = True
+# Kill switch for the scheduled jobs (backups, upload sweep, purchase
+# reconciliation, daily digest). While True they get no schedule at all.
+PAUSE_JOBS = True
 
 
 def _send_apns(uid, title, body, kind="video_ready", tag=None):

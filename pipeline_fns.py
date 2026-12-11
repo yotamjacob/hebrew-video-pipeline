@@ -6,6 +6,7 @@ burn_captions_fn (ffmpeg + libass caption/hook/B-roll burn worker).
 import modal
 
 from pipeline_core import (
+    PAUSE_JOBS,
     app, burn_image, light_image, model_volume, MODEL_DIR,
     WHISPER_MODEL, WHISPER_INITIAL_PROMPT, tmp_vol, TMP_DIR, _fix_rtl_punct,
     _rtl_ass_text, _censor_caption_text, _RLE, _PDF, _SAFE_KEY_RE,
@@ -120,7 +121,7 @@ def _digest_body_html(count, users, threshold, cost, accounts, errors) -> str:
 
 
 
-@app.function(image=light_image, schedule=modal.Period(days=1), timeout=900,
+@app.function(image=light_image, schedule=(None if PAUSE_JOBS else modal.Period(days=1)), timeout=900,
               secrets=[modal.Secret.from_name("hebpipe-auth"),
                        modal.Secret.from_name("hebpipe-usage")])
 def daily_usage_report() -> dict:
@@ -180,7 +181,7 @@ def _s3_client():
         region_name=os.environ.get("S3_REGION", "auto"),
     )
 
-@app.function(image=light_image, schedule=modal.Period(days=1),
+@app.function(image=light_image, schedule=(None if PAUSE_JOBS else modal.Period(days=1)),
               secrets=[modal.Secret.from_name("hebpipe-backup")])
 def backup_dicts() -> dict:
     import os, json, datetime

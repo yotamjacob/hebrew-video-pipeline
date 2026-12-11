@@ -16,6 +16,7 @@ This module holds only the ASGI router (api). The pipeline itself lives in:
 import modal
 
 from pipeline_core import (
+    PAUSE_JOBS,
     light_image,
     jobs_store, progress_store, users_store, calls_store, quota_store, purchases_store, fcm_store,
     pending_store, errors_store, _alert_admins, _send_push, costs_store, _cost_summary, stats_store,
@@ -162,7 +163,7 @@ def _fetch_apple_transaction(transaction_id: str) -> dict:
     raise ValueError("purchase_not_found")
 
 
-@app.function(image=light_image, schedule=modal.Period(hours=6),
+@app.function(image=light_image, schedule=(None if PAUSE_JOBS else modal.Period(hours=6)),
               secrets=[modal.Secret.from_name("hebpipe-fcm")])
 def reconcile_voided_play_purchases() -> dict:
     """Revoke credits for Play refunds/chargebacks (last 30 days, paginated)."""
@@ -387,7 +388,7 @@ def _r2_land_on_volume(s3, bucket, obj_key, full_key):
     return True
 
 
-@app.function(image=light_image, schedule=modal.Period(seconds=30),
+@app.function(image=light_image, schedule=(None if PAUSE_JOBS else modal.Period(seconds=30)),
               volumes={TMP_DIR: tmp_vol},
               secrets=[modal.Secret.from_name("hebpipe-backup")])
 def sweep_r2_uploads():
